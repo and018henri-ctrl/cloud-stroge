@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A&M Cloud Storage</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Ícones (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* --- ESTILOS GERAIS --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f1f5f9;
+        }
+        .font-serif-premium { font-family: 'Playfair Display', serif; }
+        
+        /* Scrollbar Personalizada */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Estilos Premium (Mármore e Ouro) */
+        .bg-marble {
+            background-color: #1e293b;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+        }
+        .text-gold {
+            background: linear-gradient(135deg, #bf953f, #fcf6ba, #aa771c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Efeitos de Pasta */
+        .folder-card { transition: all 0.2s ease-in-out; }
+        .folder-card:hover { transform: translateY(-4px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5); border-color: #b38728; }
+        
+        /* Grid Responsivo */
+        .drive-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        /* Loader */
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #b38728; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .drop-zone { border: 2px dashed #475569; transition: all 0.3s; }
+        .drop-zone.dragover { border-color: #eab308; background-color: rgba(234, 179, 8, 0.1); }
+        
+        /* Navegação */
+        .active-nav { background-color: #1e293b; color: #eab308; border-color: rgba(234, 179, 8, 0.2); border-left-width: 4px; }
+        .nav-btn { border-left-width: 4px; border-color: transparent; }
+
+        /* Animações de Toast */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translate(-50%, 20px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-visible { animation: slideUpFade 0.3s ease-out forwards; }
+        
+        /* Animação do Modal */
+        @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop-in { animation: popIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden selection:bg-yellow-500/30">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col flex-shrink-0 z-20">
+        <div class="p-6 flex items-center gap-3 border-b border-slate-800/50">
+            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-600 to-yellow-800 flex items-center justify-center shadow-lg shadow-yellow-900/20">
+                <i data-lucide="cloud" class="text-white w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="font-serif-premium font-bold text-lg text-white tracking-wide">Cloud Store</h1>
+                <p class="text-[10px] text-yellow-500 uppercase tracking-widest font-bold">A&M Produções</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+            <button id="nav-root" onclick="window.navigateTo('root')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent">
+                <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                <span>Render Cliente</span>
+            </button>
+
+            <button id="nav-my-drive" onclick="window.navigateTo('my_drive')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent mt-2">
+                <i data-lucide="hard-drive" class="w-5 h-5"></i>
+                <span>Meu Drive</span>
+            </button>
+            
+            <button id="nav-public-site" onclick="window.navigateTo('public_site_root')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent mt-2">
+                <i data-lucide="globe" class="w-5 h-5 text-blue-400"></i>
+                <span>Site Público</span>
+            </button>
+
+            <div class="border-t border-slate-800 my-2 pt-2">
+                <button id="nav-recents" onclick="window.navigateTo('recents')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                    <span>Recentes</span>
+                </button>
+                <button id="nav-favorites" onclick="window.navigateTo('favorites')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent">
+                    <i data-lucide="star" class="w-5 h-5"></i>
+                    <span>Favoritos</span>
+                </button>
+                <button id="nav-trash" onclick="window.navigateTo('trash')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:text-red-400 hover:bg-slate-800/50 transition border border-transparent">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    <span>Lixeira</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="p-6 bg-slate-900 border-t border-slate-800">
+            <div class="bg-slate-800 rounded-xl p-4 border border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Armazenamento</span>
+                    <i data-lucide="database" class="w-4 h-4 text-yellow-600"></i>
+                </div>
+                <div class="w-full bg-slate-700 rounded-full h-2 mb-2">
+                    <div class="bg-gradient-to-r from-yellow-600 to-yellow-400 h-2 rounded-full" style="width: 65%"></div>
+                </div>
+                <p class="text-xs text-slate-500">Integração ImageKit.io</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 bg-marble relative">
+        
+        <!-- Header -->
+        <header class="h-16 border-b border-slate-800 flex items-center justify-between px-6 bg-slate-900/80 backdrop-blur-md sticky top-0 z-10">
+            <!-- Breadcrumbs -->
+            <div class="flex items-center gap-2 text-sm text-slate-400 overflow-x-auto no-scrollbar" id="breadcrumbs">
+                <span class="flex items-center gap-1 text-white font-bold cursor-pointer hover:text-yellow-500" onclick="window.navigateTo('root')">
+                    <i data-lucide="home" class="w-4 h-4"></i> Início
+                </span>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-4">
+                <div class="relative hidden md:block">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"></i>
+                    <input type="text" id="search-input" placeholder="Buscar arquivos..." class="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded-full pl-10 pr-4 py-2 focus:outline-none focus:border-yellow-600 w-64 transition-all focus:w-80 placeholder-slate-500">
+                </div>
+                
+                <button id="create-folder-btn" onclick="window.openCreateFolderModal()" class="hidden bg-slate-800 border border-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded-lg font-bold text-sm shadow transition-transform active:scale-95 flex items-center gap-2">
+                    <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                    <span>Nova Pasta</span>
+                </button>
+
+                <button id="upload-btn" class="hidden gold-gradient text-slate-900 px-4 py-2 rounded-lg font-bold text-sm shadow-lg hover:shadow-yellow-500/20 transition-transform active:scale-95 flex items-center gap-2">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    <span>Upload</span>
+                </button>
+                <button id="clear-trash-btn" onclick="window.emptyTrash()" class="hidden bg-red-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-lg hover:bg-red-500 transition-transform active:scale-95 flex items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Esvaziar Lixeira</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto p-6 relative" id="drop-area">
+            
+            <div id="loading-state" class="hidden flex flex-col items-center justify-center h-64 text-slate-500">
+                <div class="loader mb-4"></div>
+                <p class="animate-pulse">Carregando nuvem...</p>
+            </div>
+
+            <div id="empty-state" class="hidden flex flex-col items-center justify-center h-full text-slate-500 opacity-50 min-h-[300px]">
+                <i id="empty-icon" data-lucide="folder-open" class="w-24 h-24 mb-4 stroke-1"></i>
+                <p id="empty-text" class="text-lg">Esta pasta está vazia</p>
+            </div>
+
+            <!-- Folders Section -->
+            <div id="folders-section" class="mb-8 hidden animate-pop-in">
+                <h2 class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <i data-lucide="folder" class="w-4 h-4"></i> Pastas
+                </h2>
+                <div class="drive-grid" id="folders-grid"></div>
+            </div>
+
+            <!-- Files Section -->
+            <div id="files-section" class="hidden animate-pop-in">
+                <h2 id="files-title" class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <i data-lucide="file" class="w-4 h-4"></i> Arquivos
+                </h2>
+                <div class="drive-grid" id="files-grid"></div>
+            </div>
+
+            <!-- Drop Overlay -->
+            <div id="drop-overlay" class="absolute inset-0 bg-slate-900/90 z-50 hidden flex flex-col items-center justify-center border-4 border-dashed border-yellow-500 m-4 rounded-2xl backdrop-blur-sm">
+                <div class="bg-yellow-500/10 p-8 rounded-full mb-4 animate-bounce">
+                    <i data-lucide="upload-cloud" class="w-16 h-16 text-yellow-500"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-2">Solte para fazer Upload</h3>
+                <p class="text-slate-400">Os arquivos serão salvos na pasta atual</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Hidden File Input -->
+    <input type="file" id="file-input" class="hidden" multiple>
+
+    <!-- Create Folder Modal -->
+    <div id="create-folder-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl transform transition-all scale-100 animate-pop-in">
+            <h3 class="text-xl font-bold text-white mb-4">Nova Pasta</h3>
+            <input type="text" id="new-folder-name" placeholder="Nome da pasta" class="w-full bg-slate-800 text-white border border-slate-600 rounded-lg p-3 mb-4 focus:outline-none focus:border-yellow-500 transition-colors">
+            <div class="flex gap-3">
+                <button onclick="window.closeCreateFolderModal()" class="flex-1 px-4 py-2 rounded-lg bg-slate-700 text-white hover:bg-slate-600 transition font-medium">Cancelar</button>
+                <button onclick="window.confirmCreateFolder()" class="flex-1 px-4 py-2 rounded-lg bg-yellow-600 text-white font-bold hover:bg-yellow-500 transition shadow-lg">Criar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="rename-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl transform transition-all scale-100 animate-pop-in">
+            <h3 class="text-xl font-bold text-white mb-4">Renomear</h3>
+            <input type="text" id="rename-input" placeholder="Novo nome" class="w-full bg-slate-800 text-white border border-slate-600 rounded-lg p-3 mb-4 focus:outline-none focus:border-yellow-500 transition-colors">
+            <div class="flex gap-3">
+                <button onclick="window.closeRenameModal()" class="flex-1 px-4 py-2 rounded-lg bg-slate-700 text-white hover:bg-slate-600 transition font-medium">Cancelar</button>
+                <button onclick="window.confirmRename()" class="flex-1 px-4 py-2 rounded-lg bg-blue-600 text-white font-bold hover:bg-blue-500 transition shadow-lg">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Preview Modal -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex flex-col">
+        <div class="flex justify-between items-center p-4 border-b border-gray-800">
+            <h3 id="preview-title" class="text-white font-bold truncate pr-4 text-lg">Arquivo</h3>
+            <div class="flex gap-2">
+                <button onclick="window.shareLink()" class="text-white bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 shadow-lg transition">
+                    <i data-lucide="link" class="w-4 h-4"></i> Copiar Link
+                </button>
+                <button onclick="window.closePreview()" class="text-gray-400 hover:text-white p-2 bg-gray-800 hover:bg-gray-700 rounded-full transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 flex items-center justify-center p-4 overflow-hidden bg-black/50" id="preview-content"></div>
+        <div class="p-4 border-t border-gray-800 flex justify-center gap-4 bg-slate-900">
+            <a id="preview-download-btn" href="#" class="flex items-center gap-2 px-6 py-3 bg-yellow-600 hover:bg-yellow-500 text-white rounded-lg font-bold transition shadow-lg transform hover:-translate-y-0.5">
+                <i data-lucide="download" class="w-4 h-4"></i> Download
+            </a>
+        </div>
+    </div>
+
+    <!-- Upload Progress Toast -->
+    <div id="upload-toast" class="fixed bottom-6 right-6 bg-slate-800 border-l-4 border-yellow-500 p-4 rounded shadow-2xl z-50 w-80 transform translate-y-full opacity-0 transition-all duration-300">
+        <div class="flex justify-between items-start mb-2">
+            <h4 class="text-sm font-bold text-white">Upload em andamento...</h4>
+            <span id="upload-percent" class="text-xs text-yellow-500 font-mono">0%</span>
+        </div>
+        <div class="w-full bg-slate-700 rounded-full h-1.5 overflow-hidden">
+            <div id="upload-bar" class="bg-yellow-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="upload-filename" class="text-xs text-slate-400 mt-2 truncate">Iniciando...</p>
+    </div>
+
+    <!-- Custom Notification Toast (Centro Inferior) -->
+    <div id="notification-toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 text-white px-6 py-4 rounded-xl shadow-2xl z-[100] flex items-center gap-4 transform translate-y-20 opacity-0 transition-all duration-300 min-w-[300px]">
+        <div id="toast-icon" class="flex-shrink-0"></div>
+        <div class="flex-grow">
+            <h4 id="toast-title" class="font-bold text-sm mb-0.5">Notificação</h4>
+            <p id="toast-message" class="text-xs text-slate-400">Detalhes da ação.</p>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl transform transition-all scale-100 animate-pop-in">
+            <h3 id="confirm-title" class="text-xl font-bold text-white mb-2 font-serif-premium">Confirmação</h3>
+            <p id="confirm-desc" class="text-slate-400 text-sm mb-6 leading-relaxed">Tem certeza que deseja realizar esta ação?</p>
+            <div class="flex gap-3">
+                <button onclick="window.closeConfirmModal()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-medium hover:bg-slate-700 transition border border-slate-700">Cancelar</button>
+                <button id="confirm-btn-action" class="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 transition shadow-lg shadow-red-900/20">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase & Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, deleteField, query, where, orderBy, limit, serverTimestamp, collectionGroup, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuração Firebase (Fornecida pelo usuário)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCEPSJnCMVZb7q2JOogzF-bNmQEejtEhxQ",
+            authDomain: "render-8da87.firebaseapp.com",
+            projectId: "render-8da87",
+            storageBucket: "render-8da87.firebasestorage.app",
+            messagingSenderId: "155910599332",
+            appId: "1:155910599332:web:dc4e7b5c93841dec3fec31"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Configuração ImageKit
+        const UPLOAD_API_URL = "https://upload.imagekit.io/api/v1/files/upload";
+        const PUBLIC_KEY = "public_7WTy7DbZfiKKLCjuFVkHXbxFB8E="; 
+        const PRIVATE_KEY = "private_RNyHW3zIbSQy+2a+is0KvBws8dY="; 
+        const ROOT_FOLDER_NAME = "A_e_M_Producoes";
+
+        // --- Gerenciamento de Estado ---
+        let currentPath = []; 
+        let currentNavState = {
+            level: 'root', 
+            clientId: null,
+            projectId: null,
+            groupName: null,
+            publicCategory: null, 
+            publicType: null,
+            myDriveFolderId: null
+        };
+        let currentPreviewUrl = null;
+        let currentShareData = null; 
+        let renameTarget = { type: null, id: null, collection: null, currentName: null };
+
+        // --- Inicialização de Ícones ---
+        lucide.createIcons();
+
+        // --- FUNÇÕES AUXILIARES ---
+
+        // Copiar Texto
+        function safeCopyToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast("Link Copiado", "Sucesso!", "success");
+                }).catch(() => {
+                    fallbackCopyTextToClipboard(text);
+                });
+            } else {
+                fallbackCopyTextToClipboard(text);
+            }
+        }
+        window.safeCopyToClipboard = safeCopyToClipboard;
+
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) showToast("Link Copiado", "Sucesso!", "success");
+                else showToast("Erro", "Não foi possível copiar.", "error");
+            } catch (err) {
+                console.error('Fallback copy failed', err);
+                showToast("Erro", "Falha ao copiar link.", "error");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Sistema de Notificações (Toast)
+        function showToast(title, message, type = 'info') {
+            const toast = document.getElementById('notification-toast');
+            const titleEl = document.getElementById('toast-title');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            
+            let iconHtml = '';
+            if(type === 'success') {
+                toast.className = "fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 border-l-4 border-green-500 text-white px-6 py-4 rounded-r-xl shadow-2xl z-[100] flex items-center gap-4 min-w-[300px] toast-visible";
+                iconHtml = '<div class="bg-green-500/20 p-2 rounded-full"><i data-lucide="check" class="w-5 h-5 text-green-500"></i></div>';
+            } else if (type === 'error') {
+                toast.className = "fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 border-l-4 border-red-500 text-white px-6 py-4 rounded-r-xl shadow-2xl z-[100] flex items-center gap-4 min-w-[300px] toast-visible";
+                iconHtml = '<div class="bg-red-500/20 p-2 rounded-full"><i data-lucide="alert-triangle" class="w-5 h-5 text-red-500"></i></div>';
+            } else {
+                toast.className = "fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 border-l-4 border-blue-500 text-white px-6 py-4 rounded-r-xl shadow-2xl z-[100] flex items-center gap-4 min-w-[300px] toast-visible";
+                iconHtml = '<div class="bg-blue-500/20 p-2 rounded-full"><i data-lucide="info" class="w-5 h-5 text-blue-500"></i></div>';
+            }
+            
+            iconEl.innerHTML = iconHtml;
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('toast-visible');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+        window.showToast = showToast;
+
+        // Links de Compartilhamento
+        function generateShareLink(type, id, folderName) {
+            const baseUrl = window.location.href.split('?')[0]; 
+            let shareUrl = "";
+            
+            if (type === 'folder') {
+                shareUrl = `${baseUrl}?folderId=${id}&folderName=${encodeURIComponent(folderName)}`;
+                showToast("Pasta", "Link de acesso à pasta copiado!", "success");
+            } else if (type === 'file') {
+                shareUrl = `${baseUrl}?docPath=${encodeURIComponent(id)}`;
+            }
+            
+            if (shareUrl) safeCopyToClipboard(shareUrl);
+        }
+        window.generateShareLink = generateShareLink;
+
+        function shareLink() {
+            if (currentShareData) {
+                safeCopyToClipboard(currentShareData);
+            }
+        }
+        window.shareLink = shareLink;
+
+        // --- DOWNLOAD HELPER ---
+        window.forceDownload = async (url, baseName) => {
+            showToast("Download", "Iniciando download...", "info");
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Network error');
+                
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                
+                let extension = '';
+                if (url.includes('.')) {
+                     extension = '.' + url.split('.').pop().split('?')[0];
+                }
+                if (extension.length > 5 || extension.includes('/')) {
+                    extension = ''; 
+                }
+
+                const fileName = `${baseName}${extension}`;
+                
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(blobUrl);
+                
+                showToast("Sucesso", "Download concluído.", "success");
+            } catch (e) {
+                console.error("Download error:", e);
+                showToast("Erro", "Falha no download direto. Abrindo na aba...", "error");
+                window.open(url, '_blank');
+            }
+        };
+
+        // Modal de Preview
+        function openPreview(name, url, isImage, isVideo, isPDF, docPath) {
+            const modal = document.getElementById('preview-modal');
+            const title = document.getElementById('preview-title');
+            const content = document.getElementById('preview-content');
+            const dlBtn = document.getElementById('preview-download-btn');
+
+            modal.classList.remove('hidden');
+            title.textContent = name;
+            
+            // Configurar download forçado
+            dlBtn.onclick = (e) => {
+                e.preventDefault();
+                window.forceDownload(url, 'Download');
+            };
+            
+            currentPreviewUrl = url;
+            currentShareData = url; 
+            
+            content.innerHTML = '';
+
+            if (isImage) {
+                content.innerHTML = `<img src="${url}" class="max-w-full max-h-full object-contain rounded shadow-2xl">`;
+            } else if (isVideo) {
+                content.innerHTML = `<video src="${url}" controls class="max-w-full max-h-full rounded shadow-2xl bg-black outline-none"></video>`;
+            } else if (isPDF) {
+                content.innerHTML = `<iframe src="${url}" class="w-full h-full rounded bg-white"></iframe>`;
+            } else {
+                content.innerHTML = `
+                    <div class="text-center">
+                        <i data-lucide="file-question" class="w-24 h-24 text-gray-500 mx-auto mb-4"></i>
+                        <p class="text-white text-lg">Pré-visualização não disponível.</p>
+                        <p class="text-gray-500">Baixe o arquivo para visualizar.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+        window.openPreview = openPreview; 
+
+        function closePreview() {
+            const modal = document.getElementById('preview-modal');
+            const content = document.getElementById('preview-content');
+            modal.classList.add('hidden');
+            content.innerHTML = ''; 
+            currentPreviewUrl = null;
+            currentShareData = null;
+        }
+        window.closePreview = closePreview;
+
+        // Modal de Confirmação
+        let confirmCallback = null;
+        function openConfirm(title, message, onConfirm, isDestructive = false) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('confirm-title');
+            const descEl = document.getElementById('confirm-desc');
+            const btn = document.getElementById('confirm-btn-action');
+
+            titleEl.textContent = title;
+            descEl.textContent = message;
+            
+            if (isDestructive) {
+                btn.className = "flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 transition shadow-lg shadow-red-900/20";
+                btn.textContent = "Excluir";
+            } else {
+                btn.className = "flex-1 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-500 transition shadow-lg shadow-blue-900/20";
+                btn.textContent = "Confirmar";
+            }
+
+            confirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+        }
+        window.openConfirm = openConfirm;
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+        window.closeConfirmModal = closeConfirmModal;
+
+        document.getElementById('confirm-btn-action').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        // Criação de Pastas
+        function openCreateFolderModal() {
+            document.getElementById('create-folder-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('new-folder-name').focus(), 100);
+        }
+        window.openCreateFolderModal = openCreateFolderModal;
+
+        function closeCreateFolderModal() {
+            document.getElementById('create-folder-modal').classList.add('hidden');
+            document.getElementById('new-folder-name').value = '';
+        }
+        window.closeCreateFolderModal = closeCreateFolderModal;
+
+        async function confirmCreateFolder() {
+            const name = document.getElementById('new-folder-name').value.trim();
+            if (!name) return showToast("Erro", "Digite um nome para a pasta.", "error");
+            
+            if (currentNavState.level === 'my_drive' || currentNavState.level === 'my_drive_sub') {
+                try {
+                    const parentId = currentNavState.level === 'my_drive_sub' ? currentNavState.myDriveFolderId : 'root';
+                    
+                    await addDoc(collection(db, 'myDriveFolders'), {
+                        name: name,
+                        parentId: parentId,
+                        createdAt: serverTimestamp(),
+                        trashed: false
+                    });
+                    
+                    showToast("Sucesso", "Pasta criada!", "success");
+                    closeCreateFolderModal();
+                    
+                    if (currentNavState.level === 'my_drive_sub') {
+                        renderMyDrive(parentId, currentPath[currentPath.length-1].name);
+                    } else {
+                        renderMyDrive();
+                    }
+                } catch (e) {
+                    console.error(e);
+                    showToast("Erro", "Falha ao criar pasta.", "error");
+                }
+            } else {
+                showToast("Aviso", "Só é possível criar pastas em 'Meu Drive'.", "info");
+                closeCreateFolderModal();
+            }
+        }
+        window.confirmCreateFolder = confirmCreateFolder;
+        
+        // --- RENOMEAR (ARQUIVOS E PASTAS) ---
+        function openRenameModal(type, id, currentName, collectionName) {
+            renameTarget = { type, id, collection: collectionName };
+            document.getElementById('rename-input').value = currentName;
+            document.getElementById('rename-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('rename-input').focus(), 100);
+        }
+        window.openRenameModal = openRenameModal;
+
+        function closeRenameModal() {
+            document.getElementById('rename-modal').classList.add('hidden');
+            document.getElementById('rename-input').value = '';
+            renameTarget = { type: null, id: null, collection: null, currentName: null };
+        }
+        window.closeRenameModal = closeRenameModal;
+
+        async function confirmRename() {
+            const newName = document.getElementById('rename-input').value.trim();
+            if(!newName) return showToast("Erro", "Nome inválido.", "error");
+            
+            try {
+                let docRef;
+                if (renameTarget.collection.includes('/')) {
+                     docRef = doc(db, renameTarget.collection);
+                } else {
+                     docRef = doc(db, renameTarget.collection, renameTarget.id);
+                }
+
+                const fieldToUpdate = renameTarget.type === 'folder' ? 'name' : 'videoName';
+                
+                await updateDoc(docRef, { [fieldToUpdate]: newName });
+                showToast("Sucesso", "Renomeado com sucesso!", "success");
+                closeRenameModal();
+                refreshCurrentView();
+            } catch(e) {
+                console.error("Erro ao renomear:", e);
+                showToast("Erro", "Falha ao renomear.", "error");
+            }
+        }
+        window.confirmRename = confirmRename;
+
+        // --- DELETAR PASTA (TRASH) ---
+        async function trashFolder(id) {
+            openConfirm("Mover para Lixeira?", "A pasta será movida para a lixeira.", async () => {
+                try {
+                    await updateDoc(doc(db, 'myDriveFolders', id), { trashed: true, trashedAt: serverTimestamp() });
+                    showToast("Sucesso", "Pasta movida para a lixeira.", "success");
+                    refreshCurrentView();
+                } catch(e) {
+                    console.error(e);
+                    showToast("Erro", "Falha ao mover pasta.", "error");
+                }
+            }, true);
+        }
+        window.trashFolder = trashFolder;
+
+        async function emptyTrash() {
+            openConfirm('Esvaziar Lixeira?', 'Isso excluirá TODOS os arquivos da lixeira permanentemente.', async () => {
+                // FIX: Busca TODOS os arquivos e filtra no client-side para evitar erro de índice
+                const q = query(collectionGroup(db, 'videos')); 
+                const q2 = query(collection(db, 'myDriveFiles'));
+                const q3 = query(collection(db, 'myDriveFolders')); // Include folders in empty trash
+
+                try {
+                    const [snap, snap2, snap3] = await Promise.all([getDocs(q), getDocs(q2), getDocs(q3)]);
+                    const batch = writeBatch(db);
+                    let count = 0;
+                    
+                    const process = (doc) => {
+                        const data = doc.data();
+                        if (data.trashed === true) {
+                            batch.delete(doc.ref);
+                            count++;
+                        }
+                    };
+
+                    snap.forEach(process);
+                    snap2.forEach(process);
+                    snap3.forEach(process);
+
+                    if (count === 0) { showToast("Vazio", "A lixeira já está vazia.", "info"); return; }
+
+                    await batch.commit();
+                    showToast("Lixeira Esvaziada", `${count} itens removidos.`, "success");
+                    if (currentNavState.level === 'trash') renderTrash();
+                } catch (e) {
+                    console.error("Error emptying trash:", e);
+                    showToast("Erro", "Falha ao esvaziar lixeira.", "error");
+                }
+            }, true);
+        }
+        window.emptyTrash = emptyTrash;
+
+        async function runAutoTrashCleanup() {
+            const configRef = doc(db, 'siteConfig', 'main');
+            const configSnap = await getDoc(configRef);
+            
+            if (!configSnap.exists() || !configSnap.data().autoTrashClean) return;
+
+            const date30DaysAgo = new Date();
+            date30DaysAgo.setDate(date30DaysAgo.getDate() - 30);
+
+            // Fetch and filter in memory to avoid index errors
+            const q1 = query(collectionGroup(db, 'videos'));
+            const q2 = query(collection(db, 'myDriveFiles'));
+            const q3 = query(collection(db, 'myDriveFolders'));
+
+            try {
+                const [snap1, snap2, snap3] = await Promise.all([getDocs(q1), getDocs(q2), getDocs(q3)]);
+                const batch = writeBatch(db);
+                let count = 0;
+
+                const checkAndDelete = (doc) => {
+                    const data = doc.data();
+                    if (data.trashed === true && data.trashedAt && data.trashedAt.toDate() <= date30DaysAgo) {
+                        batch.delete(doc.ref);
+                        count++;
+                    }
+                };
+
+                snap1.forEach(checkAndDelete);
+                snap2.forEach(checkAndDelete);
+                snap3.forEach(checkAndDelete);
+
+                if (count > 0) {
+                    await batch.commit();
+                    console.log(`Auto-cleanup removed ${count} items.`);
+                }
+            } catch (e) {
+                console.error("Auto cleanup error:", e);
+            }
+        }
+
+        // --- SISTEMA DE NAVEGAÇÃO ---
+        window.navigateTo = async (level, id = null, name = null) => {
+            const loading = document.getElementById('loading-state');
+            const foldersSec = document.getElementById('folders-section');
+            const filesSec = document.getElementById('files-section');
+            const emptyState = document.getElementById('empty-state');
+            const uploadBtn = document.getElementById('upload-btn');
+            const trashBtn = document.getElementById('clear-trash-btn');
+            const createFolderBtn = document.getElementById('create-folder-btn');
+            
+            // Remove Trash Header if it exists
+            const existingHeader = document.getElementById('trash-header');
+            if (existingHeader) existingHeader.remove();
+
+            // Reset de UI
+            loading.classList.remove('hidden');
+            foldersSec.classList.add('hidden');
+            filesSec.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            uploadBtn.classList.add('hidden');
+            trashBtn.classList.add('hidden');
+            createFolderBtn.classList.add('hidden');
+            document.getElementById('folders-grid').innerHTML = '';
+            document.getElementById('files-grid').innerHTML = '';
+            
+            // Navegação Ativa
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active-nav'));
+            const navId = `nav-${level.startsWith('public') ? 'public-site' : (level.startsWith('my_drive') ? 'my-drive' : (['client', 'project', 'group'].includes(level) ? 'root' : level))}`;
+            if(document.getElementById(navId)) document.getElementById(navId).classList.add('active-nav');
+
+            try {
+                if (level === 'root') {
+                    currentNavState = { level: 'root' };
+                    currentPath = [{ id: 'root', name: 'Render Cliente', type: 'root' }];
+                    await renderClients();
+                    const publicCard = createFolderCard('Site Público Arquivos', 'public_site_root', null, () => navigateTo('public_site_root'));
+                    const grid = document.getElementById('folders-grid');
+                    if(grid.firstChild) grid.insertBefore(publicCard, grid.firstChild);
+                    else grid.appendChild(publicCard);
+                } 
+                else if (level === 'my_drive') {
+                    currentNavState = { level: 'my_drive' };
+                    currentPath = [{ id: 'my_drive', name: 'Meu Drive', type: 'my_drive' }];
+                    uploadBtn.classList.remove('hidden');
+                    createFolderBtn.classList.remove('hidden');
+                    await renderMyDrive();
+                }
+                else if (level === 'my_drive_sub') {
+                    currentNavState = { level: 'my_drive_sub', myDriveFolderId: id };
+                    updatePath(id, name, 'my_drive_sub');
+                    uploadBtn.classList.remove('hidden');
+                    createFolderBtn.classList.remove('hidden');
+                    await renderMyDrive(id, name);
+                }
+                else if (level === 'client') {
+                    currentNavState = { level: 'client', clientId: id };
+                    updatePath(id, name, 'client');
+                    await renderProjects(id);
+                } 
+                else if (level === 'project') {
+                    currentNavState = { level: 'project', clientId: currentNavState.clientId, projectId: id };
+                    updatePath(id, name, 'project');
+                    await renderProjectGroups(currentNavState.clientId, id);
+                }
+                else if (level === 'group') {
+                    currentNavState = { level: 'group', clientId: currentNavState.clientId, projectId: currentNavState.projectId, groupName: name };
+                    updatePath(name, name, 'group');
+                    uploadBtn.classList.remove('hidden');
+                    await renderGroupFiles(currentNavState.clientId, currentNavState.projectId, name);
+                }
+                else if (level === 'public_site_root') {
+                    currentNavState = { level: 'public_site_root' };
+                    currentPath = [
+                        { id: 'root', name: 'Render Cliente', type: 'root' },
+                        { id: 'public_site_root', name: 'Site Público', type: 'public_site_root' }
+                    ];
+                    renderPublicFolders();
+                }
+                else if (level === 'public_sub') {
+                    currentNavState = { level: 'public_sub', publicCategory: id }; 
+                    updatePath(id, name, 'public_sub');
+                    renderPublicSubFolders(id);
+                }
+                else if (level === 'public_sub_files') {
+                    currentNavState = { level: 'public_sub_files', publicCategory: currentNavState.publicCategory, publicType: id };
+                    updatePath(id, name, 'public_sub_files');
+                    await renderPublicFiles(currentNavState.publicCategory, id);
+                }
+                else if (level === 'public_assets') {
+                    currentNavState = { level: 'public_assets' };
+                    updatePath('assets', 'Identidade Visual', 'public_assets');
+                    await renderPublicAssets();
+                }
+                else if (level === 'recents') {
+                    currentNavState = { level: 'recents' };
+                    currentPath = [{ id: 'recents', name: 'Recentes', type: 'recents' }];
+                    await renderRecents();
+                }
+                else if (level === 'favorites') {
+                    currentNavState.level = 'favorites';
+                    currentPath = [{ id: 'favorites', name: 'Favoritos', type: 'favorites' }];
+                    await renderFavorites();
+                }
+                else if (level === 'trash') {
+                    currentNavState.level = 'trash';
+                    currentPath = [{ id: 'trash', name: 'Lixeira', type: 'trash' }];
+                    trashBtn.classList.remove('hidden');
+                    await renderTrash();
+                }
+
+                renderBreadcrumbs();
+
+            } catch (error) {
+                console.error("Navigation Error:", error);
+                if (error.code === 'permission-denied') {
+                    showToast("Erro de Permissão", "Acesso negado ao banco de dados.", "error");
+                } else {
+                    showToast("Erro", "Falha ao carregar dados.", "error");
+                }
+            } finally {
+                loading.classList.add('hidden');
+                lucide.createIcons();
+            }
+        };
+        window.navigateTo = navigateTo;
+
+        function updatePath(id, name, type) {
+            // Se o item já existe no path, corta tudo depois dele (navegação para trás)
+            const existingIndex = currentPath.findIndex(p => p.type === type && (p.id === id || p.name === name));
+            if (existingIndex !== -1) {
+                currentPath = currentPath.slice(0, existingIndex + 1);
+            } else {
+                currentPath.push({ id, name, type });
+            }
+        }
+
+        function renderBreadcrumbs() {
+            const container = document.getElementById('breadcrumbs');
+            container.innerHTML = '';
+            
+            currentPath.forEach((step, index) => {
+                const isLast = index === currentPath.length - 1;
+                
+                if (index > 0) {
+                    const sep = document.createElement('i');
+                    sep.setAttribute('data-lucide', 'chevron-right');
+                    sep.className = "w-4 h-4 text-slate-600";
+                    container.appendChild(sep);
+                }
+
+                const el = document.createElement('span');
+                el.className = `flex items-center gap-1 ${isLast ? 'text-white font-bold' : 'cursor-pointer hover:text-yellow-500'}`;
+                el.innerHTML = isLast ? step.name : step.name;
+                
+                if (!isLast) {
+                    el.onclick = () => {
+                        navigateTo(step.type, step.id, step.name);
+                    };
+                }
+                
+                container.appendChild(el);
+            });
+            lucide.createIcons();
+        }
+        
+        // --- Deep Linking ---
+        async function handleDeepLinks() {
+            const params = new URLSearchParams(window.location.search);
+            const folderId = params.get('folderId');
+            const folderName = params.get('folderName');
+            const docPath = params.get('docPath');
+
+            if (folderId) {
+                const name = folderName || 'Pasta Compartilhada';
+                currentNavState = { level: 'my_drive_sub', myDriveFolderId: folderId };
+                currentPath = [
+                    { id: 'my_drive', name: 'Meu Drive', type: 'my_drive' },
+                    { id: folderId, name: name, type: 'my_drive_sub' }
+                ];
+                
+                const uploadBtn = document.getElementById('upload-btn');
+                const createFolderBtn = document.getElementById('create-folder-btn');
+                uploadBtn.classList.remove('hidden');
+                createFolderBtn.classList.remove('hidden');
+                
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+                renderBreadcrumbs();
+                await renderMyDrive(folderId, name);
+                return true; 
+            }
+
+            if (docPath) {
+                try {
+                    const docRef = doc(db, docPath);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        
+                        const url = data.videoUrl || data.url || '';
+                        const ext = url.split('.').pop().split('?')[0].toLowerCase();
+                        const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext) || (data.fileType === 'image');
+                        const isVideo = ['mp4', 'webm', 'mov'].includes(ext) || (data.fileType === 'video');
+                        const isPDF = ext === 'pdf';
+                        const name = data.videoName || data.title || 'Arquivo';
+
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                        
+                        openPreview(name, url, isImage, isVideo, isPDF, docPath);
+                    } else {
+                        showToast("Erro", "Arquivo não encontrado.", "error");
+                    }
+                } catch (e) {
+                    console.error("Deep Link Error:", e);
+                    showToast("Erro", "Falha ao abrir arquivo compartilhado.", "error");
+                }
+                return true;
+            }
+            return false;
+        }
+
+        // --- RENDERIZAÇÃO DE CONTEÚDO ---
+
+        async function renderMyDrive(folderId = 'root', folderName = 'Meu Drive') {
+            const foldersGrid = document.getElementById('folders-grid');
+            const filesGrid = document.getElementById('files-grid');
+            
+            const qFolders = query(collection(db, 'myDriveFolders'), where('parentId', '==', folderId));
+            const snapFolders = await getDocs(qFolders);
+            
+            const folders = [];
+            snapFolders.forEach(doc => {
+                const data = doc.data();
+                if (!data.trashed) folders.push({id: doc.id, ...data});
+            });
+            
+            folders.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+            if (folders.length > 0) {
+                document.getElementById('folders-section').classList.remove('hidden');
+                folders.forEach(data => {
+                    const card = createFolderCard(data.name, 'my_drive_sub', data.id, () => navigateTo('my_drive_sub', data.id, data.name));
+                    foldersGrid.appendChild(card);
+                });
+            }
+
+            const qFiles = query(collection(db, 'myDriveFiles'), where('parentId', '==', folderId));
+            const snapFiles = await getDocs(qFiles);
+            
+            const files = [];
+            snapFiles.forEach(doc => {
+                const data = doc.data();
+                if (!data.trashed) files.push({doc, data});
+            });
+            
+            files.sort((a,b) => (b.data.createdAt?.seconds || 0) - (a.data.createdAt?.seconds || 0));
+
+            if (files.length > 0) {
+                document.getElementById('files-section').classList.remove('hidden');
+                document.getElementById('files-title').innerHTML = `<i data-lucide="file" class="w-4 h-4"></i> Arquivos`;
+                files.forEach(item => {
+                    const card = createFileCard(item.doc, item.data, 'my_drive');
+                    filesGrid.appendChild(card);
+                });
+            }
+
+            if (folders.length === 0 && files.length === 0) {
+                showEmptyState("Esta pasta está vazia");
+            }
+        }
+
+        function renderPublicFolders() {
+            const grid = document.getElementById('folders-grid');
+            document.getElementById('folders-section').classList.remove('hidden');
+            
+            const cardCarousel = createFolderCard('Carrossel', 'public_sub', 'carousel', () => navigateTo('public_sub', 'carousel', 'Carrossel'));
+            const cardGallery = createFolderCard('Galeria & Vídeos', 'public_sub', 'gallery', () => navigateTo('public_sub', 'gallery', 'Galeria & Vídeos'));
+            const cardAssets = createFolderCard('Identidade Visual', 'public_assets', 'assets', () => navigateTo('public_assets'));
+            
+            grid.appendChild(cardCarousel);
+            grid.appendChild(cardGallery);
+            grid.appendChild(cardAssets);
+        }
+
+        function renderPublicSubFolders(category) {
+            const grid = document.getElementById('folders-grid');
+            document.getElementById('folders-section').classList.remove('hidden');
+            
+            const cardPhotos = createFolderCard('Fotos', 'public_sub_files', 'image', () => navigateTo('public_sub_files', 'image', 'Fotos'));
+            const cardVideos = createFolderCard('Vídeos', 'public_sub_files', 'video', () => navigateTo('public_sub_files', 'video', 'Vídeos'));
+            
+            grid.appendChild(cardPhotos);
+            grid.appendChild(cardVideos);
+        }
+
+        async function renderPublicAssets() {
+            const grid = document.getElementById('files-grid');
+            document.getElementById('files-section').classList.remove('hidden');
+            document.getElementById('files-title').innerHTML = `<i data-lucide="image" class="w-4 h-4"></i> Identidade Visual`;
+
+            const docRef = doc(db, 'siteConfig', 'main');
+            const snap = await getDoc(docRef);
+
+            if (snap.exists() && snap.data().logoUrl) {
+                const data = snap.data();
+                const stdData = {
+                    videoName: 'Logo Oficial',
+                    videoUrl: data.logoUrl,
+                    createdAt: new Date(), 
+                    fileType: 'image',
+                    isPublic: true,
+                    docRef: docRef,
+                    isActive: true
+                };
+                const card = createPublicFileCard(stdData);
+                grid.appendChild(card);
+            } else {
+                showEmptyState("Nenhum logo configurado");
+            }
+        }
+
+        async function renderPublicFiles(category, type) {
+            const collectionName = category === 'carousel' ? 'carouselItems' : 'galleryItems';
+            
+            const q = query(collection(db, collectionName), orderBy('createdAt', 'desc'));
+            const snap = await getDocs(q);
+            const grid = document.getElementById('files-grid');
+            let hasFiles = false;
+
+            document.getElementById('files-section').classList.remove('hidden');
+            document.getElementById('files-title').innerHTML = `<i data-lucide="file" class="w-4 h-4"></i> Arquivos do Site`;
+
+            snap.forEach(doc => {
+                const data = doc.data();
+                
+                let fileType = 'unknown';
+                const rawType = (data.type || '').toLowerCase();
+                
+                if (rawType.includes('video') || rawType.includes('youtube') || rawType.includes('vimeo')) {
+                    fileType = 'video';
+                } else if (rawType.includes('image')) {
+                    fileType = 'image';
+                }
+
+                if (fileType !== type) return;
+
+                const stdData = {
+                    videoName: data.title || 'Sem Título',
+                    videoUrl: data.url,
+                    createdAt: data.createdAt,
+                    fileType: data.type || 'unknown',
+                    isPublic: true, 
+                    isActive: data.isActive,
+                    docRef: doc.ref 
+                };
+                hasFiles = true;
+                const card = createPublicFileCard(stdData);
+                grid.appendChild(card);
+            });
+
+            if (!hasFiles) showEmptyState("Pasta vazia");
+        }
+
+        async function renderClients() {
+            const q = query(collection(db, 'clients'), orderBy('createdAt', 'desc'));
+            const snap = await getDocs(q);
+            const grid = document.getElementById('folders-grid');
+            
+            document.getElementById('folders-section').classList.remove('hidden');
+            snap.forEach(doc => {
+                const data = doc.data();
+                const card = createFolderCard(data.clientName, 'client', doc.id, () => navigateTo('client', doc.id, data.clientName));
+                grid.appendChild(card);
+            });
+        }
+
+        async function renderProjects(clientId) {
+            const q = query(collection(db, 'clients', clientId, 'projects'), orderBy('createdAt', 'desc'));
+            const snap = await getDocs(q);
+            const grid = document.getElementById('folders-grid');
+
+            if (snap.empty) { showEmptyState("Nenhum projeto encontrado"); return; }
+
+            document.getElementById('folders-section').classList.remove('hidden');
+            snap.forEach(doc => {
+                const data = doc.data();
+                const card = createFolderCard(data.projectName, 'project', doc.id, () => navigateTo('project', doc.id, data.projectName));
+                grid.appendChild(card);
+            });
+        }
+
+        async function renderProjectGroups(clientId, projectId) {
+            const docRef = doc(db, 'clients', clientId, 'projects', projectId);
+            const snap = await getDoc(docRef);
+            const grid = document.getElementById('folders-grid');
+            
+            if (!snap.exists()) return;
+
+            const data = snap.data();
+            const subfolders = data.subfolders || [];
+            const groups = ['Geral', ...subfolders];
+
+            document.getElementById('folders-section').classList.remove('hidden');
+            groups.forEach(groupName => {
+                const card = createFolderCard(groupName, 'group', groupName, () => navigateTo('group', null, groupName));
+                grid.appendChild(card);
+            });
+        }
+
+        async function renderGroupFiles(clientId, projectId, groupName) {
+            const q = query(collection(db, 'clients', clientId, 'projects', projectId, 'videos'), where('groupName', '==', groupName));
+            const snap = await getDocs(q);
+            const grid = document.getElementById('files-grid');
+            let hasFiles = false;
+
+            document.getElementById('files-section').classList.remove('hidden');
+            document.getElementById('files-title').innerHTML = `<i data-lucide="file" class="w-4 h-4"></i> Arquivos`;
+
+            snap.forEach(doc => {
+                const data = doc.data();
+                if (data.trashed === true) return; 
+                hasFiles = true;
+                const card = createFileCard(doc, data, 'default');
+                grid.appendChild(card);
+            });
+
+            if (!hasFiles) showEmptyState("Pasta vazia");
+        }
+
+        async function renderRecents() {
+            // FIX: Removidas cláusulas complexas 'where' e 'orderBy' para 'collectionGroup'
+            // Filtragem e ordenação feitas em memória
+            const q = query(collectionGroup(db, 'videos'));
+            const q2 = query(collection(db, 'myDriveFiles'));
+            
+            const grid = document.getElementById('files-grid');
+            
+            try {
+                const [snap1, snap2] = await Promise.all([getDocs(q), getDocs(q2)]);
+                let videos = [];
+
+                document.getElementById('files-section').classList.remove('hidden');
+                document.getElementById('files-title').innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i> Recentes (50)`;
+
+                snap1.forEach(doc => {
+                    const data = doc.data();
+                    if (data.trashed !== true) videos.push({ doc, data });
+                });
+                
+                snap2.forEach(doc => {
+                    const data = doc.data();
+                    if (data.trashed !== true) videos.push({ doc, data });
+                });
+
+                // Ordenação em memória (descendente por data)
+                videos.sort((a, b) => {
+                    const dateA = a.data.createdAt ? a.data.createdAt.seconds : 0;
+                    const dateB = b.data.createdAt ? b.data.createdAt.seconds : 0;
+                    return dateB - dateA;
+                });
+
+                if (videos.length === 0) { showEmptyState("Nenhum arquivo recente"); return; }
+
+                videos.slice(0, 50).forEach(item => {
+                    const card = createFileCard(item.doc, item.data, 'recents');
+                    grid.appendChild(card);
+                });
+            } catch (e) {
+                console.error(e);
+                showToast("Erro ao carregar recentes", "Falha na consulta.", "error");
+            }
+        }
+
+        async function renderFavorites() {
+            // FIX: Removido 'where' da collectionGroup para evitar erro de índice
+            const q = query(collectionGroup(db, 'videos')); 
+            const q2 = query(collection(db, 'myDriveFiles'), where('isFavorite', '==', true));
+            
+            const grid = document.getElementById('files-grid');
+            let hasFiles = false;
+
+            document.getElementById('files-section').classList.remove('hidden');
+            document.getElementById('files-title').innerHTML = `<i data-lucide="star" class="w-4 h-4 text-yellow-500"></i> Favoritos`;
+
+            try {
+                const [snap1, snap2] = await Promise.all([getDocs(q), getDocs(q2)]);
+                
+                // Processa vídeos (filtragem manual)
+                snap1.forEach(doc => {
+                    const data = doc.data();
+                    if (data.isFavorite === true && data.trashed !== true) {
+                        hasFiles = true;
+                        const card = createFileCard(doc, data, 'favorites');
+                        grid.appendChild(card);
+                    }
+                });
+
+                // Processa myDriveFiles (filtragem direta pelo banco + manual trashed)
+                snap2.forEach(doc => {
+                    const data = doc.data();
+                    if (data.trashed !== true) {
+                        hasFiles = true;
+                        const card = createFileCard(doc, data, 'favorites');
+                        grid.appendChild(card);
+                    }
+                });
+
+                if (!hasFiles) showEmptyState("Nenhum favorito");
+            } catch (e) {
+                console.error(e);
+                showToast("Erro", "Falha ao carregar favoritos.", "error");
+            }
+        }
+
+        async function renderTrash() {
+            // Header Section Injection
+            const dropArea = document.getElementById('drop-area');
+            const existingHeader = document.getElementById('trash-header');
+            if(!existingHeader) {
+                const header = document.createElement('div');
+                header.id = 'trash-header';
+                header.className = 'mb-6 bg-red-900/20 border border-red-900/50 p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-pop-in';
+                
+                // Fetch current config
+                const configSnap = await getDoc(doc(db, 'siteConfig', 'main'));
+                const isAutoClean = configSnap.exists() && configSnap.data().autoTrashClean;
+
+                header.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="p-2 bg-red-500/20 rounded-full text-red-500"><i data-lucide="alert-circle" class="w-5 h-5"></i></div>
+                        <div>
+                            <h4 class="text-sm font-bold text-red-100">Lixeira</h4>
+                            <p class="text-xs text-red-300">Itens removidos podem ser restaurados.</p>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer bg-slate-800/50 p-2 rounded-lg border border-slate-700/50 hover:bg-slate-800 transition">
+                        <input type="checkbox" id="auto-trash-toggle" class="form-checkbox h-4 w-4 text-red-600 rounded bg-slate-900 border-slate-600 focus:ring-red-500" ${isAutoClean ? 'checked' : ''}>
+                        <span class="text-xs text-slate-300 font-medium">Esvaziar automaticamente após 30 dias</span>
+                    </label>
+                `;
+                dropArea.insertBefore(header, document.getElementById('loading-state'));
+                lucide.createIcons();
+
+                // Listener for toggle
+                document.getElementById('auto-trash-toggle').addEventListener('change', async (e) => {
+                    try {
+                        await setDoc(doc(db, 'siteConfig', 'main'), { autoTrashClean: e.target.checked }, { merge: true });
+                        showToast("Configuração", e.target.checked ? "Limpeza automática ativada." : "Limpeza automática desativada.", "success");
+                    } catch(err) {
+                        console.error(err);
+                        showToast("Erro", "Falha ao salvar configuração.", "error");
+                        e.target.checked = !e.target.checked; // Revert
+                    }
+                });
+            }
+
+
+            // FIX: Removido 'where' da collectionGroup para evitar erro de índice
+            const q = query(collectionGroup(db, 'videos'));
+            const q2 = query(collection(db, 'myDriveFiles'), where('trashed', '==', true));
+            const q3 = query(collection(db, 'myDriveFolders'), where('trashed', '==', true)); // Pastas na lixeira
+            
+            const grid = document.getElementById('files-grid');
+            const foldersGrid = document.getElementById('folders-grid');
+            let hasItems = false;
+
+            document.getElementById('files-section').classList.remove('hidden');
+            document.getElementById('files-title').innerHTML = `<i data-lucide="trash-2" class="w-4 h-4 text-red-400"></i> Lixeira`;
+
+            try {
+                const [snap1, snap2, snap3] = await Promise.all([getDocs(q), getDocs(q2), getDocs(q3)]);
+                
+                // Processa pastas (myDriveFolders)
+                snap3.forEach(doc => {
+                    const data = doc.data();
+                    if (data.trashed === true) {
+                        hasItems = true;
+                        document.getElementById('folders-section').classList.remove('hidden');
+                        
+                        // Card de Pasta na Lixeira (com botão de restaurar/excluir)
+                        const div = document.createElement('div');
+                        div.className = 'folder-card bg-slate-800 p-4 rounded-xl border border-red-900/50 cursor-pointer group flex flex-col justify-between h-32 relative overflow-hidden';
+                        div.innerHTML = `
+                            <div class="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
+                                <i data-lucide="folder" class="w-16 h-16 text-red-500"></i>
+                            </div>
+                            <div class="mb-3">
+                                <i data-lucide="folder" class="w-8 h-8 text-red-500 fill-current opacity-80"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-200 truncate" title="${data.name}">${data.name}</h3>
+                                <p class="text-[10px] text-red-400 uppercase font-bold tracking-wider mt-1">Lixeira</p>
+                            </div>
+                            <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800/80 rounded p-1">
+                                <button class="p-1 text-green-400 hover:text-green-300 ml-1" onclick="event.stopPropagation(); window.openConfirm('Restaurar Pasta?', 'A pasta voltará ao Meu Drive.', () => window.restoreFile({id: '${doc.id}', ref: {path: 'myDriveFolders/${doc.id}'}}), false)">
+                                    <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                                </button>
+                                <button class="p-1 text-red-400 hover:text-red-300 ml-1" onclick="event.stopPropagation(); window.openConfirm('Excluir Pasta?', 'Isso é permanente.', () => window.deletePermanent({id: '${doc.id}', ref: {path: 'myDriveFolders/${doc.id}'}}), true)">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `;
+                        foldersGrid.appendChild(div);
+                    }
+                });
+
+                // Processa vídeos (filtragem manual)
+                snap1.forEach(doc => {
+                    const data = doc.data();
+                    if (data.trashed === true) {
+                        hasItems = true;
+                        const card = createFileCard(doc, data, 'trash');
+                        grid.appendChild(card);
+                    }
+                });
+
+                // Processa myDriveFiles (filtragem direta)
+                snap2.forEach(doc => {
+                    const data = doc.data();
+                    hasItems = true;
+                    const card = createFileCard(doc, data, 'trash');
+                    grid.appendChild(card);
+                });
+
+                if (!hasItems) showEmptyState("Lixeira vazia");
+                lucide.createIcons();
+            } catch (e) {
+                console.error(e);
+                showToast("Erro", "Falha ao carregar lixeira.", "error");
+            }
+        }
+
+        // --- Componentes UI ---
+
+        function showEmptyState(msg) {
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('empty-text').textContent = msg;
+        }
+
+        function createFolderCard(name, type, id, onClick) {
+            const div = document.createElement('div');
+            div.className = 'folder-card bg-slate-800 p-4 rounded-xl border border-slate-700 cursor-pointer group flex flex-col justify-between h-32 relative overflow-hidden';
+            div.onclick = onClick;
+            
+            let iconColor = 'text-blue-500';
+            let iconType = 'folder';
+            let label = type;
+            let actionButtons = '';
+            
+            // Configurar ícones e labels
+            if (type === 'client') { iconColor = 'text-yellow-500'; iconType = 'users'; label = 'Cliente'; }
+            else if (type === 'project') { iconColor = 'text-green-500'; iconType = 'briefcase'; label = 'Projeto'; }
+            else if (type === 'public_site_root') { iconColor = 'text-purple-500'; iconType = 'globe'; label = 'Admin'; }
+            else if (type === 'public_sub') { iconColor = 'text-purple-400'; iconType = 'folder-open'; label = 'Público'; }
+            else if (type === 'public_sub_files') { iconColor = 'text-purple-300'; iconType = 'images'; label = 'Arquivos'; }
+            else if (type === 'public_assets') { iconColor = 'text-pink-500'; iconType = 'star'; label = 'Asset'; } 
+            else if (type === 'my_drive_sub') { 
+                iconColor = 'text-cyan-500'; iconType = 'folder'; label = 'Pasta'; 
+                // Apenas pastas do "Meu Drive" (my_drive_sub) são editáveis (Renomear, Deletar)
+                actionButtons = `
+                    <button class="p-1 text-slate-400 hover:text-yellow-400 ml-1" onclick="event.stopPropagation(); window.openRenameModal('folder', '${id}', '${name}', 'myDriveFolders')">
+                        <i data-lucide="edit-2" class="w-4 h-4"></i>
+                    </button>
+                    <button class="p-1 text-slate-400 hover:text-red-400 ml-1" onclick="event.stopPropagation(); window.trashFolder('${id}')">
+                        <i data-lucide="trash" class="w-4 h-4"></i>
+                    </button>
+                `;
+            }
+
+            // Removido o botão de compartilhar conforme solicitado
+            const shareBtn = '';
+
+            div.innerHTML = `
+                <div class="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i data-lucide="${iconType}" class="w-16 h-16 ${iconColor}"></i>
+                </div>
+                <div class="mb-3">
+                    <i data-lucide="folder" class="w-8 h-8 ${iconColor} fill-current opacity-80"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-200 truncate" title="${name}">${name}</h3>
+                    <p class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mt-1">${label}</p>
+                </div>
+                
+                <div class="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800/80 rounded p-1">
+                    ${actionButtons}
+                </div>
+            `;
+            return div;
+        }
+
+        function createPublicFileCard(data) {
+            const div = document.createElement('div');
+            div.className = 'bg-slate-800 rounded-xl border border-slate-700 overflow-hidden cursor-pointer hover:border-purple-500 transition shadow-lg group relative';
+            
+            const url = data.videoUrl || '';
+            const name = data.videoName || 'Sem Título';
+            
+            // Garantir que temos uma URL válida para cópia
+            const safeUrl = (url || '').replace(/'/g, "\\'");
+            
+            let preview = '';
+            let icon = 'file';
+            
+            const isImage = data.fileType === 'image' || url.match(/\.(jpg|jpeg|png|webp)$/i);
+            const isVideo = data.fileType === 'video' || url.match(/\.(mp4|webm|mov)$/i);
+
+            if (isImage) {
+                preview = `<img src="${url}" class="w-full h-32 object-cover bg-slate-900" onerror="this.onerror=null; this.src='https://via.placeholder.com/150?text=Erro';">`;
+                icon = 'image';
+            } else if (isVideo) {
+                preview = `<div class="w-full h-32 bg-slate-900 flex items-center justify-center relative"><i data-lucide="play-circle" class="w-10 h-10 text-white opacity-80"></i><video src="${url}" class="absolute inset-0 w-full h-full object-cover opacity-50"></video></div>`;
+                icon = 'film';
+            } else {
+                preview = `<div class="w-full h-32 bg-slate-900 flex items-center justify-center"><i data-lucide="file-text" class="w-12 h-12 text-slate-600"></i></div>`;
+            }
+
+            const activeBadge = data.isActive ? 
+                `<span class="bg-green-500/20 text-green-400 px-1.5 rounded text-[9px] border border-green-500/30">No Ar</span>` : 
+                `<span class="bg-red-500/20 text-red-400 px-1.5 rounded text-[9px] border border-red-500/30">Inativo</span>`;
+
+            div.innerHTML = `
+                ${preview}
+                <div class="p-3">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i data-lucide="${icon}" class="w-4 h-4 text-purple-500"></i>
+                        <h4 class="text-xs font-bold text-slate-200 truncate flex-1" title="${name}">${name}</h4>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <p class="text-[10px] text-slate-500">
+                            ${data.createdAt ? new Date(data.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}
+                        </p>
+                        ${activeBadge}
+                    </div>
+                </div>
+                <div class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button class="p-1.5 bg-slate-700/80 rounded-full text-white hover:bg-blue-600 shadow-md" onclick="event.stopPropagation(); window.forceDownload('${url}', 'Download')" title="Download">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                    <!-- Alterado para copiar link direto -->
+                    <button class="p-1.5 bg-slate-700/80 rounded-full text-white hover:bg-indigo-600 shadow-md ml-1" onclick="event.stopPropagation(); window.safeCopyToClipboard('${safeUrl}')" title="Copiar Link Público">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+            
+            div.onclick = () => window.openPreview(name, url, isImage, isVideo, false, data.docRef.path);
+            return div;
+        }
+
+        function createFileCard(docSnap, data, viewContext) {
+            const div = document.createElement('div');
+            div.className = 'bg-slate-800 rounded-xl border border-slate-700 overflow-hidden cursor-pointer hover:border-blue-500 transition shadow-lg group relative';
+            
+            const url = data.videoUrl || '';
+            const name = data.videoName || 'Arquivo sem nome';
+            const isFav = data.isFavorite === true;
+            
+            // Garantir que temos uma URL válida para cópia
+            const safeUrl = (url || '').replace(/'/g, "\\'");
+
+            let preview = '';
+            let icon = 'file';
+
+            const ext = url.split('.').pop().split('?')[0].toLowerCase();
+            const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext);
+            const isVideo = ['mp4', 'webm', 'mov'].includes(ext);
+            const isPDF = ext === 'pdf';
+
+            if (isImage) {
+                preview = `<img src="${url}" class="w-full h-32 object-cover bg-slate-900" onerror="this.onerror=null; this.src='https://via.placeholder.com/150?text=Erro';">`;
+                icon = 'image';
+            } else if (isVideo) {
+                preview = `<div class="w-full h-32 bg-slate-900 flex items-center justify-center relative"><i data-lucide="play-circle" class="w-10 h-10 text-white opacity-80"></i><video src="${url}" class="absolute inset-0 w-full h-full object-cover opacity-50"></video></div>`;
+                icon = 'film';
+            } else {
+                preview = `<div class="w-full h-32 bg-slate-900 flex items-center justify-center"><i data-lucide="file-text" class="w-12 h-12 text-slate-600"></i></div>`;
+            }
+
+            let actionButtons = '';
+            
+            if (viewContext === 'trash') {
+                actionButtons = `
+                    <button class="p-1.5 bg-green-600 rounded-full text-white hover:bg-green-500 shadow-md restore-btn" title="Restaurar">
+                        <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <button class="p-1.5 bg-red-600 rounded-full text-white hover:bg-red-500 shadow-md delete-permanent-btn" title="Excluir Permanentemente">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
+            } else {
+                // Determine collection path for rename
+                const collectionPath = docSnap.ref.parent.path; // e.g., "myDriveFiles" or "clients/abc/projects/def/videos"
+                
+                actionButtons = `
+                    <button class="p-1.5 bg-slate-700/80 rounded-full text-white hover:text-yellow-400 hover:bg-slate-600 shadow-md ml-1" onclick="event.stopPropagation(); window.openRenameModal('file', '${docSnap.id}', '${name}', '${collectionPath}')" title="Renomear">
+                        <i data-lucide="edit-2" class="w-4 h-4"></i>
+                    </button>
+                    <button class="p-1.5 bg-slate-700/80 rounded-full ${isFav ? 'text-yellow-400' : 'text-slate-300'} hover:text-yellow-400 hover:bg-slate-600 shadow-md fav-btn" title="Favoritar">
+                        <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-current' : ''}"></i>
+                    </button>
+                    <button class="p-1.5 bg-slate-700/80 rounded-full text-white hover:bg-indigo-600 shadow-md ml-1" onclick="event.stopPropagation(); window.safeCopyToClipboard('${safeUrl}')" title="Copiar Link Público">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                    </button>
+                    <button class="p-1.5 bg-slate-700/80 rounded-full text-white hover:bg-blue-600 shadow-md ml-1" onclick="event.stopPropagation(); window.forceDownload('${url}', 'Download')" title="Download">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                    <button class="p-1.5 bg-slate-700/80 rounded-full text-white hover:bg-red-500 shadow-md trash-btn ml-1" title="Mover para Lixeira">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                `;
+            }
+
+            div.innerHTML = `
+                ${preview}
+                <div class="p-3">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i data-lucide="${icon}" class="w-4 h-4 text-blue-500"></i>
+                        <h4 class="text-xs font-bold text-slate-200 truncate flex-1" title="${name}">${name}</h4>
+                    </div>
+                    <p class="text-[10px] text-slate-500 flex justify-between">
+                        <span>${data.createdAt ? new Date(data.createdAt.seconds * 1000).toLocaleDateString() : 'N/A'}</span>
+                        <span class="bg-slate-700 px-1.5 rounded text-slate-300">${data.groupName || 'Geral'}</span>
+                    </p>
+                </div>
+                <div class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    ${actionButtons}
+                </div>
+            `;
+            
+            div.onclick = () => window.openPreview(name, url, isImage, isVideo, isPDF, docSnap.ref.path);
+
+            if (viewContext === 'trash') {
+                div.querySelector('.restore-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.openConfirm('Restaurar Arquivo?', 'O arquivo voltará para sua pasta original.', () => restoreFile({id: docSnap.id, ref: docSnap.ref}), false);
+                });
+                div.querySelector('.delete-permanent-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.openConfirm('Excluir Permanentemente?', 'Esta ação não pode ser desfeita.', () => deletePermanent({id: docSnap.id, ref: docSnap.ref}), true);
+                });
+            } else {
+                div.querySelector('.fav-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleFavorite(docSnap.ref, isFav);
+                });
+                div.querySelector('.trash-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.openConfirm('Mover para Lixeira?', 'Você poderá restaurar este arquivo depois.', () => moveToTrash(docSnap.ref), true);
+                });
+            }
+
+            return div;
+        }
+
+        // --- Ações de Arquivo ---
+
+        async function toggleFavorite(ref, currentStatus) {
+            try {
+                await updateDoc(ref, { isFavorite: !currentStatus });
+                showToast(currentStatus ? "Removido" : "Favoritado", currentStatus ? 'Removido dos favoritos.' : 'Adicionado aos favoritos.', 'success');
+                // Refresh apenas se estivermos na view de favoritos ou recentes para refletir a mudança
+                if (currentNavState.level === 'favorites' || currentNavState.level === 'recents') {
+                    // Pequeno delay para animação do toast
+                    setTimeout(() => window.navigateTo(currentNavState.level, currentNavState.id, currentNavState.name), 500);
+                } else {
+                    // Se estiver em pastas, recarrega a pasta atual
+                    if (currentNavState.level === 'my_drive' || currentNavState.level === 'my_drive_sub') {
+                         renderMyDrive(currentNavState.myDriveFolderId || 'root', currentNavState.name);
+                    }
+                }
+            } catch (error) { console.error(error); showToast("Erro", "Falha ao atualizar favorito.", "error"); }
+        }
+
+        async function moveToTrash(ref) {
+            try {
+                await updateDoc(ref, { trashed: true, trashedAt: serverTimestamp() });
+                showToast("Lixeira", "Item movido para a lixeira.", "success");
+                // Atualiza a visualização atual
+                refreshCurrentView();
+            } catch (error) { console.error(error); showToast("Erro", "Falha ao mover para lixeira.", "error"); }
+        }
+
+        async function restoreFile(obj) {
+            try {
+                // Se a ref for passada como objeto {path: ...}, reconstrói
+                let reference = obj.ref;
+                if(obj.ref && obj.ref.path) {
+                    reference = doc(db, obj.ref.path);
+                }
+                
+                await updateDoc(reference, { trashed: false, trashedAt: deleteField() });
+                showToast("Restaurado", "Item restaurado com sucesso.", "success");
+                renderTrash(); // Refresh trash view
+            } catch (error) { console.error(error); showToast("Erro", "Falha ao restaurar.", "error"); }
+        }
+        window.restoreFile = restoreFile;
+
+        async function deletePermanent(obj) {
+            try {
+                let reference = obj.ref;
+                if(obj.ref && obj.ref.path) {
+                    reference = doc(db, obj.ref.path);
+                }
+                
+                await deleteDoc(reference);
+                showToast("Excluído", "Item removido permanentemente.", "success");
+                renderTrash();
+            } catch (error) { console.error(error); showToast("Erro", "Falha ao excluir.", "error"); }
+        }
+        window.deletePermanent = deletePermanent;
+
+        function refreshCurrentView() {
+            // Re-executa a navegação atual para atualizar os dados
+            const { level, id, name, publicCategory, publicType } = currentNavState;
+            if (level === 'my_drive_sub') navigateTo(level, currentNavState.myDriveFolderId, name);
+            else if (level === 'public_sub_files') navigateTo(level, publicType, name);
+            else navigateTo(level, id, name);
+        }
+
+        // --- Lógica de Upload ---
+        
+        const uploadBtn = document.getElementById('upload-btn');
+        const fileInput = document.getElementById('file-input');
+        
+        uploadBtn.onclick = () => fileInput.click();
+
+        // Drag & Drop
+        const dropArea = document.getElementById('drop-area');
+        const dropOverlay = document.getElementById('drop-overlay');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        dropArea.addEventListener('dragenter', () => dropOverlay.classList.remove('hidden'), false);
+        dropOverlay.addEventListener('dragleave', (e) => {
+             if (e.relatedTarget === null || !dropOverlay.contains(e.relatedTarget)) {
+                dropOverlay.classList.add('hidden');
+             }
+        }, false);
+
+        dropArea.addEventListener('drop', (e) => {
+            dropOverlay.classList.add('hidden');
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        }, false);
+
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        async function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const isGroup = currentNavState.level === 'group';
+            const isMyDrive = currentNavState.level === 'my_drive' || currentNavState.level === 'my_drive_sub';
+
+            if (!isGroup && !isMyDrive) {
+                showToast("Atenção", "Navegue até uma pasta válida (Meu Drive ou Projeto) para fazer upload.", "error");
+                return;
+            }
+
+            const toast = document.getElementById('upload-toast');
+            const barEl = document.getElementById('upload-bar');
+            const nameEl = document.getElementById('upload-filename');
+
+            for (const file of files) {
+                toast.classList.remove('translate-y-full', 'opacity-0');
+                nameEl.textContent = `Enviando: ${file.name}`;
+                barEl.style.width = '10%';
+
+                try {
+                    // Path Logic
+                    let folderPath = '';
+                    if (isGroup) {
+                        folderPath = `/${ROOT_FOLDER_NAME}/Clientes/${currentNavState.clientId}/${currentNavState.projectId}/${currentNavState.groupName}`;
+                    } else if (isMyDrive) {
+                        const folderId = currentNavState.level === 'my_drive_sub' ? currentNavState.myDriveFolderId : 'root';
+                        folderPath = `/${ROOT_FOLDER_NAME}/MyDrive/${folderId}`;
+                    }
+
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('fileName', file.name);
+                    formData.append('publicKey', PUBLIC_KEY);
+                    formData.append('useUniqueFileName', 'false');
+                    formData.append('folder', folderPath);
+
+                    const authHeader = 'Basic ' + btoa(PRIVATE_KEY + ':');
+                    
+                    // Simulação de progresso
+                    let p = 10;
+                    const interval = setInterval(() => { if(p < 90) { p+=10; barEl.style.width = p+'%'; } }, 300);
+
+                    const response = await fetch(UPLOAD_API_URL, {
+                        method: 'POST',
+                        headers: { 'Authorization': authHeader },
+                        body: formData,
+                    });
+
+                    clearInterval(interval);
+                    barEl.style.width = '100%';
+                    
+                    if (!response.ok) throw new Error('Upload falhou');
+                    const data = await response.json();
+                    
+                    if (isGroup) {
+                        await addDoc(collection(db, 'clients', currentNavState.clientId, 'projects', currentNavState.projectId, 'videos'), {
+                            videoName: file.name,
+                            videoUrl: data.url,
+                            groupName: currentNavState.groupName,
+                            videoStatus: 'pending', 
+                            fileType: data.fileType || 'unknown',
+                            createdAt: serverTimestamp(),
+                            orderNumber: Date.now(),
+                            trashed: false,
+                            isFavorite: false
+                        });
+                    } else if (isMyDrive) {
+                        const parentId = currentNavState.level === 'my_drive_sub' ? currentNavState.myDriveFolderId : 'root';
+                        await addDoc(collection(db, 'myDriveFiles'), {
+                            videoName: file.name,
+                            videoUrl: data.url,
+                            parentId: parentId,
+                            fileType: data.fileType || 'unknown',
+                            createdAt: serverTimestamp(),
+                            trashed: false,
+                            isFavorite: false,
+                            groupName: 'Meu Drive'
+                        });
+                    }
+
+                    showToast("Sucesso", "Upload concluído!", "success");
+
+                } catch (error) {
+                    console.error("Upload error:", error);
+                    showToast("Erro", `Falha ao enviar ${file.name}`, "error");
+                }
+            }
+
+            refreshCurrentView();
+            setTimeout(() => {
+                toast.classList.add('translate-y-full', 'opacity-0');
+            }, 2000);
+            
+            fileInput.value = '';
+        }
+
+        // --- Init ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                console.log("Cloud Store Conectada");
+                runAutoTrashCleanup();
+                
+                // Deep Link Check
+                if (!window.deepLinkChecked) {
+                    window.deepLinkChecked = true;
+                    handleDeepLinks().then(handled => {
+                        if (!handled) {
+                            // Se não for um deep link, carrega a raiz se ainda não carregou
+                            const hasLoaded = document.getElementById('loading-state').classList.contains('hidden');
+                            if(!hasLoaded) navigateTo('root');
+                        } else {
+                            document.getElementById('loading-state').classList.add('hidden');
+                        }
+                    });
+                }
+            } else {
+                signInAnonymously(auth).catch((error) => {
+                    console.error("Auth Error:", error);
+                    showToast("Erro", "Falha de conexão com o servidor.", "error");
+                });
+            }
+        });
+
+        // Search Logic
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const files = document.querySelectorAll('#files-grid > div');
+            files.forEach(f => {
+                const title = f.querySelector('h4')?.textContent.toLowerCase() || '';
+                if(title.includes(term)) f.classList.remove('hidden');
+                else f.classList.add('hidden');
+            });
+        });
+
+    </script>
+</body>
+</html>
